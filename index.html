@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SCB Tracker</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SCB Tracker">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--ink:#14211e;--mut:#55655f;--line:#d9e0dd;--a:#0b6b57;--b:#3f3d8f;--warn:#a84300;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#101614;--card:#19211f;--ink:#eef3f1;--mut:#a3b3ad;--line:#2d3936;--a:#4fd1b0;--b:#aaa7ff;--warn:#ffab6b;--on:#0c1210}}
+*{box-sizing:border-box}html,body{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:19px;margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.lab{color:var(--mut);font-size:14px}
+.big{font-size:40px;font-weight:750;line-height:1.1;font-variant-numeric:tabular-nums}
+.val{font-size:20px;font-weight:600;margin-bottom:10px}
+button,select,input,textarea{font:inherit;color:inherit;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 14px;min-height:44px}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+.take{width:100%;min-height:76px;font-size:21px;font-weight:700;border:0;color:var(--on);margin-top:6px}
+#oBtn{background:var(--a)}#sBtn{background:var(--b)}
+.over{color:var(--warn)}
+details{margin-top:10px}summary{color:var(--mut);cursor:pointer;padding:6px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=datetime-local]{flex:1;min-width:0}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0}
+li.day{font-weight:700;padding-top:14px;border:0}
+li button{font-size:14px;color:var(--mut)}li span{font-size:15px}
+#status{color:var(--warn);margin:0 0 10px}#status:empty{display:none}
+.undo{width:100%;margin-top:8px;font-weight:600}.undo[hidden]{display:none}
+.manual{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.manual strong{display:block;margin-bottom:8px;font-size:15px}.manual input{flex:1;min-width:130px}
+h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 .lab{font-weight:400}
+#oCard{border-top:6px solid var(--a)}#sCard{border-top:6px solid var(--b)}
+.ring{position:relative;width:240px;height:240px;margin:0 auto 14px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.track{stroke:var(--line)}
+#arc{stroke:var(--a);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+#arc.late{stroke:var(--warn)}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.mid .big{font-size:36px}
+#oLeft{font-weight:700;font-size:18px}
+.counter{display:flex;align-items:center;gap:14px;background:var(--bg);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+#oCount{font-size:52px;font-weight:800;line-height:1;color:var(--a);min-width:44px;text-align:center}
+#oTimes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#oTimes span.unused{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:2px 9px;font-size:13px;font-variant-numeric:tabular-nums}
+.tile{background:var(--bg);border-radius:14px;padding:10px 14px;margin-bottom:8px}
+.tile .val{margin:0;font-size:17px}
+li span{font-size:15px}li.day span{font-size:13px}
+#note{width:100%;resize:vertical}li.note{display:block;color:var(--mut);white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:12px}.nav h1{flex:1;margin:0;text-align:center;font-size:19px}.nav button{width:48px;font-size:26px;line-height:1}#backToday{width:100%;margin-bottom:12px}[hidden]{display:none!important}
+.datePick{flex:1;position:relative}.datePick h1{margin:0;text-align:center;font-size:19px;text-decoration:underline dotted;text-underline-offset:4px}.datePick input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+#oTimes button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 10px;min-height:32px;font-size:13px}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.panel{background:var(--card);border-radius:16px;padding:16px;width:100%;max-width:360px}.panel input{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin-bottom:10px;-webkit-appearance:none;appearance:none}.panel input[type=time]{display:block;text-align:center;min-height:48px}.panel .row{flex-wrap:nowrap}.panel .row button{flex:1;min-width:0;padding-left:6px;padding-right:6px}#sheet .panel{box-sizing:border-box;overflow:hidden}
+.chip{border-radius:99px;font-size:17px;font-weight:600;padding:4px 14px;margin-top:4px}
+#oTimes button.add,button.add{border-style:dashed;border-radius:99px;font-size:13px;min-height:32px;padding:4px 12px}
+.nrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px;color:var(--mut)}.nrow span{flex:1}#setup .nrow input{width:64px!important;min-width:0;flex:none;text-align:center;margin:0!important;padding-left:4px;padding-right:4px}#setup label{margin-top:14px}#setup .row{margin-top:18px}
+#setup{position:fixed;inset:0;background:rgba(0,0,0,.5);overflow:auto;padding:16px;z-index:6}#setup .panel{margin:0 auto}#setup label{display:block;font-size:14px;color:var(--mut)}#setup input{display:block;width:100%;margin:2px 0 10px;color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<div class="nav"><button id="prevDay" aria-label="Previous day">‹</button><div class="datePick"><h1 id="today"></h1><input type="date" id="pick" aria-label="Choose a date"></div><button id="nextDay" aria-label="Next day">›</button></div>
+<button id="backToday" hidden>Back to today</button>
+<p id="status">Loading…</p>
+
+<section id="oCard">
+<h2><span id="oName">Medicine 1</span> <span class="lab" id="oSched">4 a day · 4.5 h apart</span></h2>
+<div class="ring">
+<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="54"/><circle id="arc" cx="60" cy="60" r="54" pathLength="100"/></svg>
+<div class="mid"><div class="lab" id="oCap">Next dose due</div><div class="big" id="oNext">—</div><div id="oLeft"></div></div>
+</div>
+<div class="counter"><div id="oCount">–</div><div><strong id="oCountLab">doses today</strong><div id="oTimes"></div></div></div>
+<div id="lastBox"><div class="lab">Last taken</div>
+<div class="val" id="oLast">—</div></div>
+<button class="take" id="oBtn" disabled>I took Medicine 1 now</button>
+<button id="remBtn" hidden style="margin-top:8px;width:100%"></button>
+</section>
+
+<section id="sCard">
+<h2><span id="sName">Medicine 2</span> <span class="lab">nightly before sleep</span></h2>
+<div class="tile"><div class="lab" id="sPrevLab">Previous night</div><div class="val" id="sPrev">—</div></div>
+<div class="tile"><div class="lab" id="sNowLab">Tonight</div><div class="val" id="sNow">—</div></div>
+<button class="take" id="sBtn" disabled>I took Medicine 2 now</button>
+</section>
+
+<section>
+<h2>Notes for the day</h2>
+<textarea id="note" rows="5" maxlength="4000" disabled aria-label="Notes for the day" placeholder="Write anything here: how the day went, symptoms, questions"></textarea>
+<div class="lab" id="noteMsg" role="status"></div>
+<div class="row" style="margin-top:10px"><button id="csv" disabled>Send records</button><button id="backup">Save backup</button><button id="restoreBtn">Restore backup</button><input type="file" id="restore" accept=".json,application/json" hidden></div>
+<p class="lab" id="exMsg"></p>
+<button id="bkNote" hidden style="margin-top:10px;width:100%;background:#fff8e1;color:#5a4500;border:1px solid #e8d48a"></button>
+<button id="setupBtn">Medicine details</button>
+</section>
+
+</main>
+<div id="setup" class="over-all" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="suTitle">
+<h2 id="suTitle">Medicine details</h2>
+<p class="lab">Saved only on this phone.</p>
+<label>Daytime medicine name:<input id="c_n1" autocomplete="off"></label>
+<div class="nrow"><span>Number of pills to take (dosage):</span><input id="c_pills" inputmode="numeric" data-num></div>
+<div class="nrow"><span>Number of doses per day:</span><input id="c_perday" inputmode="numeric" data-num></div>
+<div class="nrow"><span>Hours between doses:</span><input id="c_gap" inputmode="decimal" data-num="dec" placeholder="4.5"></div>
+<label>Night-time medicine name:<input id="c_n2" autocomplete="off"></label>
+<div class="nrow"><span>Number of pills to take (dosage):</span><input id="c_pills2" inputmode="numeric" data-num></div>
+<div class="row"><button id="suSave">Save</button><button id="suCancel">Cancel</button></div>
+<div class="lab" id="suMsg" role="status"></div>
+</div></div>
+<div id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+<h2 id="edTitle"></h2>
+<input type="time" id="edTime" aria-label="New time">
+<div class="row"><button id="edSave">Save</button><button id="edDel">Delete</button><button id="edCancel">Cancel</button></div>
+<div class="lab" id="editMsg" role="status"></div>
+</div></div>
+<script>["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));</script>
+<script>
+/* everything is kept on this phone, in the browser's own storage */
+const KEY="scbt-v1";
+const Store=(()=>{
+  let data={}, broken=false, mem=false, listener=null;
+  const load=()=>{let t=null;try{t=localStorage.getItem(KEY)}catch(e){mem=true;return}try{data=t?JSON.parse(t):{};broken=false}catch(e){broken=true}};
+  load();
+  const emit=()=>listener&&listener({metadata:{fromCache:false},docs:Object.keys(data).map(id=>({id,data:()=>data[id]}))});
+  const commit=next=>{if(broken)throw new Error("unreadable");if(!mem)localStorage.setItem(KEY,JSON.stringify(next));data=next;emit()};
+  window.addEventListener("storage",()=>{load();emit()});
+  return {
+    ok:()=>!broken, mem:()=>mem, all:()=>data,
+    replace:next=>{broken=false;commit(next)},
+    doc:path=>{const id=path.split("/")[1];return{
+      get:async()=>({exists:!!data[id],data:()=>data[id]}),
+      set:async v=>commit({...data,[id]:{...v,plan:(v.plan||planNow())}}),
+      update:async v=>{const doses={...data[id].doses};for(const k in v.doses)doses[k]={...doses[k],...v.doses[k]};commit({...data,[id]:{...data[id],...v,doses,plan:v.plan||(data[id]&&data[id].plan)||planNow()}})}
+    }},
+    collection:()=>({orderBy(){return this},limit(){return this},onSnapshot(f){listener=f;emit()}})
+  };
+})();
+/* share sheet on the phone, ordinary download elsewhere */
+async function saveFile({filename,data},type){
+  const file=new File([data],filename,{type:type||"text/csv"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});return}
+    catch(e){if(e&&e.name==="AbortError")return}
+  }
+  const a=Object.assign(document.createElement("a"),{href:URL.createObjectURL(file),download:filename});
+  document.body.append(a);a.click();setTimeout(()=>a.remove(),1000);
+}
+let MAX=4, GAP=4.5*36e5; const $=id=>document.getElementById(id), NAMES={o:"Medicine 1",s:"Medicine 2"};
+let db=null, dl=null, days={}, ready=false, chain=Promise.resolve(), armed={};
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const time=t=>{const d=new Date(t);const h=d.getHours();return (h%12||12)+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())+(h<12?" AM":" PM")};
+const date=t=>{const d=new Date(t);return pad(d.getDate())+":"+pad(d.getMonth()+1)+":"+d.getFullYear()};
+/* screen and download: no seconds, short dates. Saved records keep both in full */
+const show=t=>time(t).replace(/:\d\d(?= )/,"");
+const nice=t=>new Date(t).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}).replace(",","");
+const full=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const stamp=t=>time(t)+" - "+date(t);
+const day=t=>new Date(t).toLocaleDateString("en-GB",{weekday:"long"});
+const dur=ms=>{const m=Math.round(Math.abs(ms)/6e4);return m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"};
+/* a dose before 6am belongs to the previous night */
+const night=t=>ymd(new Date(t-6*36e5));
+function all(){const out=[];for(const k in days){const d=days[k].doses||{};for(const id in d){const x=d[id];if(x&&!x.removed&&NAMES[x.med]&&Number.isFinite(x.at))out.push({id,key:k,med:x.med,at:x.at})}}return out.sort((a,b)=>b.at-a.at)}
+
+/* one record per date: the day's doses, its totals and its note */
+function row(key,doses,note){
+  const at=new Date(key+"T12:00:00").getTime();
+  const live=Object.values(doses).filter(x=>x&&!x.removed).sort((a,b)=>a.at-b.at);
+  const times=med=>live.filter(x=>x.med===med).map(x=>time(x.at));
+  return {iso:key,date:date(at),day:day(at),dayCount:times("o").length,dayTimes:times("o"),nightTimes:times("s"),note};
+}
+function write(key,patch,note){
+  const job=chain.then(async()=>{
+    const ref=db.doc("days/"+key), snap=await ref.get(), old=snap.exists?snap.data():{};
+    const doses={...(old.doses||{})};
+    for(const id in patch)doses[id]={...doses[id],...patch[id]};
+    const body=row(key,doses,note===undefined?(old.note||""):note);
+    if(snap.exists)await ref.update({...body,doses:patch});else await ref.set({...body,doses});
+    $("status").textContent="";return true;
+  }).catch(()=>{$("status").textContent="That did not save. Free up space on the phone and try again.";return false});
+  chain=job;return job;
+}
+/* a date's record: medicine 1 by calendar date, medicine 2 by the night it belongs to */
+function record(med,at){
+  const key=med==="s"?night(at):ymd(new Date(at)), id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  write(key,{[id]:{med,at,time:time(at),timestamp:stamp(at)}});
+}
+
+/* two taps needed when a dose looks like a repeat */
+function guard(btn,key,isRepeat,warn,go){
+  if(isRepeat&&armed[key]!==true){armed[key]=true;const was=btn.textContent;btn.textContent=warn;setTimeout(()=>{armed[key]=false;btn.textContent=was},5000);return}
+  if(armed[key]){armed[key]=false;btn.textContent="I took "+NAMES[key]+" now"}
+  go();
+}
+let tapped=0;
+function tap(med){
+  if(Date.now()-tapped<1500)return;
+  const list=all().filter(x=>x.med===med), now=Date.now();
+  const extra=med==="o"&&list.filter(x=>date(x.at)===date(now)).length>=MAX;
+  const last=list.reduce((m,x)=>Math.max(m,x.at),0), early=med==="o"&&last&&now<last+GAP;
+  const doneO=all().filter(x=>x.med==="o"&&x.key===night(now)).length, short=med==="s"&&doneO<MAX, again=med==="s"&&list.some(x=>night(x.at)===night(now));
+  const repeat=med==="o"?extra||early:again||short;
+  guard($(med+"Btn"),med,repeat,med==="o"?(extra?"All "+MAX+" taken today. Tap again to add":"Next dose is not due until "+show(last+GAP)+". Tap again to add"):again?"Already recorded tonight. Tap again to add":"You haven't taken all "+MAX+" doses of "+NAMES.o+" yet ("+doneO+" of "+MAX+"). Tap again to add",()=>{tapped=now;record(med,now)});
+}
+$("oBtn").onclick=()=>tap("o");$("sBtn").onclick=()=>tap("s");
+/* null means today, so the page moves on by itself at midnight */
+let view=null;
+const viewKey=()=>view||ymd(new Date());
+function go(step){
+  saveNote();
+  const d=new Date(viewKey()+"T12:00:00");d.setDate(d.getDate()+step);
+  const k=ymd(d), t=ymd(new Date());view=step&&k<t?k:null;
+  render();
+}
+$("prevDay").onclick=()=>go(-1);$("nextDay").onclick=()=>go(1);$("backToday").onclick=()=>{saveNote();view=null;render()};
+$("pick").onclick=()=>{try{$("pick").showPicker()}catch(e){}};
+$("pick").onchange=()=>{const k=$("pick").value;if(!k)return;saveNote();view=k<ymd(new Date())?k:null;render()};
+
+/* any dose can be re-timed or deleted, whatever order it was entered in */
+let editing=null;
+const clock=t=>{const d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())};
+function edit(id){
+  const x=all().find(y=>y.id===id);if(!x)return;
+  editing=x;$("edDel").hidden=false;$("edTitle").textContent=NAMES[x.med]+" · "+nice(new Date(x.key+"T12:00:00").getTime())+" · "+show(x.at);$("edTime").value=clock(x.at);
+  $("editMsg").textContent="";$("edDel").textContent="Delete";$("sheet").hidden=false;
+}
+function add(med,key){
+  editing={med,key};$("edTitle").textContent="Add "+NAMES[med]+" · "+nice(new Date(key+"T12:00:00").getTime());
+  $("edTime").value="";$("editMsg").textContent="";$("edDel").hidden=true;$("sheet").hidden=false;
+}
+function closeEdit(){editing=null;$("sheet").hidden=true}
+$("edCancel").onclick=closeEdit;
+$("sheet").onclick=e=>{if(e.target===$("sheet"))closeEdit()};
+$("edSave").onclick=()=>saveEdit(editing,$("edTime").value);
+$("edDel").onclick=()=>{if($("edDel").textContent==="Delete"){$("edDel").textContent="Tap to confirm";return}write(editing.key,{[editing.id]:{removed:true}});closeEdit()};
+function saveEdit(x,value){
+  const v=value.split(":").map(Number);if(v.length<2){$("editMsg").textContent="Choose a time first.";return}
+  const d=new Date(x.key+"T12:00:00");d.setHours(v[0],v[1],0,0);
+  if(x.med==="s"&&v[0]<6)d.setDate(d.getDate()+1);
+  const t=d.getTime();if(t>Date.now()+6e4){$("editMsg").textContent="That time is in the future.";return}
+  if(x.id)write(x.key,{[x.id]:{at:t,time:time(t),timestamp:stamp(t)}});
+  else{
+    if(x.med==="o"&&all().filter(y=>y.med==="o"&&y.key===x.key).length>=MAX&&!x.extra){x.extra=true;$("editMsg").textContent=MAX+" doses are already recorded. Tap Save again to add anyway.";return}
+    record(x.med,t);
+  }
+  closeEdit();
+}
+
+/* a recorded time is a button that opens the editor */
+const addTag=(med,key,text)=>Object.assign(document.createElement("button"),{className:"add",textContent:text,onclick:()=>add(med,key)});
+function pill(box,xs,mark,empty,key){
+  box.textContent=xs.length?"":empty;
+  for(const x of [...xs].reverse())box.append(Object.assign(document.createElement("button"),{className:"chip",textContent:mark+show(x.at)+" ✎",onclick:()=>edit(x.id)})," ");
+  if(!xs.length&&ready)box.append(" ",addTag("s",key,"+ Add"));
+}
+function render(){
+  try{bkInfo()}catch(e){}
+  const key=viewKey();MAX=planOf(key).perday;{const pl_=planOf(key);$("oSched").textContent=(pl_.pills?pl_.pills+(Number(pl_.pills)===1?" pill":" pills")+" · ":"")+pl_.perday+" a day · "+pl_.gap+" h apart"}
+  const isToday=key===ymd(new Date()), vAt=new Date(key+"T12:00:00").getTime();
+  $("pick").max=ymd(new Date());$("pick").value=key;
+  $("today").textContent=new Date(vAt).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  $("nextDay").disabled=isToday;$("backToday").hidden=isToday;
+  for(const q of["#lastBox","#oBtn","#sBtn"])document.querySelector(q).hidden=!isToday;
+  syncNote();
+  const list=all(), now=Date.now(), o=list.find(x=>x.med==="o"), s=list.filter(x=>x.med==="s");
+  if(o){const next=o.at+GAP;
+    $("oNext").textContent=show(next);$("oNext").className="big"+(now>next?" over":"");$("arc").style.strokeDashoffset=100-Math.max(0,Math.min(100,(now-o.at)/GAP*100));$("arc").setAttribute("class",now>next?"late":"");
+    $("oLeft").className=now>next?"over":"";$("oLeft").textContent=(now>next?"overdue by "+dur(now-next):"in "+dur(next-now));
+    $("oLast").textContent=show(o.at);$("oLast").append(Object.assign(document.createElement("div"),{className:"lab",textContent:dur(now-o.at)+" ago"}));
+  }else{$("oNext").textContent="—";$("oLeft").textContent="";$("arc").style.strokeDashoffset=100;$("oLast").textContent=ready?"Nothing recorded yet":"—"}
+  const todays=list.filter(x=>x.med==="o"&&x.key===key).reverse();
+  $("oCount").textContent=ready?todays.length:"–";$("oCountLab").textContent="of "+MAX+" doses"+(isToday?" today":"");if(!isToday&&!todays.length)$("oCountLab").textContent="of "+MAX+" doses · not recorded";
+  const done=todays.length>=MAX, none=ready&&!todays.length;
+  $("oCap").textContent=done?"All "+MAX+" taken":none?"First dose today":"Next dose due";
+  if(!isToday){
+    $("oCap").textContent="Doses recorded";$("oLeft").className="";$("arc").setAttribute("class","");
+    $("oNext").className="big";$("oNext").textContent=done?"Done":none?"None":todays.length+" of "+MAX;
+    $("oLeft").textContent=none?"Not recorded":done?"All "+MAX+" taken":todays.length+" of "+MAX+" recorded";
+    $("arc").style.strokeDashoffset=100-Math.min(100,todays.length/MAX*100);
+  }else if(done||none){$("oNext").textContent=done?"Done":"Not yet";$("oNext").className="big";$("oLeft").className="";$("oLeft").textContent=done?"Next dose tomorrow":"";$("arc").style.strokeDashoffset=done?0:100;$("arc").setAttribute("class","")}
+  {const rb=$("remBtn"),nx=o?o.at+GAP:0,show_=isToday&&o&&nx>now&&todays.length<MAX;
+   rb.hidden=!show_;if(show_){rb.textContent="🔔 Remind me at "+show(nx)+" (add to calendar)";rb.dataset.at=nx;rb.dataset.n=todays.length+1;rb.dataset.of=MAX}}
+  $("oTimes").textContent="";for(const x of todays)$("oTimes").append(Object.assign(document.createElement("button"),{textContent:show(x.at)+" ✎",onclick:()=>edit(x.id)}));
+  if(ready)$("oTimes").append(addTag("o",key,"+ Add"));
+  const tonight=isToday?night(now):key, p=new Date(tonight+"T12:00:00");p.setDate(p.getDate()-1);
+  const prev=s.filter(x=>x.key===ymd(p)), cur=s.filter(x=>x.key===tonight);
+  $("sPrevLab").textContent="Previous night · "+nice(p.getTime());
+  $("sNowLab").textContent=isToday?"Tonight":"That night · "+nice(vAt);
+  pill($("sPrev"),prev,"",!ready?"—":"Not recorded",ymd(p));
+  pill($("sNow"),cur,"✓ ",!ready?"—":isToday?"Not taken yet":"Not recorded",tonight);
+}
+
+/* the note belongs to the date it was typed on */
+let noteKey=null, noteDirty=false, noteT;
+function saveNote(){
+  clearTimeout(noteT);if(!noteDirty)return;
+  const key=noteKey, text=$("note").value;noteDirty=false;
+  write(key,{},text).then(ok=>{if(ok)$("noteMsg").textContent="Saved";else if(noteKey===key){noteDirty=true;$("noteMsg").textContent="Not saved yet"}});
+}
+function syncNote(){
+  if(!ready)return;
+  const key=viewKey(), moved=noteKey!==key;
+  if(moved){saveNote();noteKey=key;$("noteMsg").textContent=""}
+  if(moved||(!noteDirty&&document.activeElement!==$("note")))$("note").value=(days[key]||{}).note||"";
+}
+$("note").oninput=()=>{noteDirty=true;$("noteMsg").textContent="";clearTimeout(noteT);noteT=setTimeout(saveNote,1200)};
+$("note").onblur=saveNote;
+document.addEventListener("visibilitychange",()=>{if(document.hidden)saveNote()});
+
+/* quoted, and never read as a spreadsheet formula */
+const cell=v=>{let t=String(v);if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+$("csv").onclick=async()=>{
+  saveNote();await chain;
+  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone, list=all().reverse(), out=[];
+  const strength=(per,a,am,b,bm)=>{per=Number(per)||0;const g=[[a,am],[b,bm]].filter(([n,m])=>n&&Number(m)>0);return{per,g:[]}};
+  for(const key of Object.keys(days).sort()){
+    const items=list.filter(x=>x.key===key), note=days[key].note||"";
+    if(!items.length&&!note)continue;
+    const pl=planOf(key), at=new Date(key+"T12:00:00").getTime(), times=med=>items.filter(x=>x.med===med).map(x=>show(x.at));
+    const n=times("o").length, m=times("s").length;
+    const d1=strength(pl.pills,pl.i1,pl.m1,pl.i2,pl.m2), d2=strength(pl.pills2,pl.j1,pl.k1,pl.j2,pl.k2);
+    const tot=(d,c)=>d.per?(d.g.length?d.g.map(([nm,mg])=>c*d.per*Number(mg)+" mg "+nm).join("; "):(c*d.per)+(c*d.per===1?" pill":" pills")):"";
+    const plan1=(pl.n1||NAMES.o)+": "+pl.perday+" doses a day, "+pl.gap+" h apart"+(d1.per?", "+d1.per+(d1.per===1?" pill":" pills")+" per dose"+(d1.g.length?" (each pill "+d1.g.map(([nm,mg])=>mg+" mg "+nm).join(" + ")+")":""):"");
+    const plan2=(pl.n2||NAMES.s)+(d2.per?": "+d2.per+(d2.per===1?" pill":" pills")+" per dose"+(d2.g.length?" (each pill "+d2.g.map(([nm,mg])=>mg+" mg "+nm).join(" + ")+")":""):"");
+    out.push([full(at),day(at),n+" of "+pl.perday+" taken",times("o").join(", "),tot(d1,n),times("s").join(", "),m?tot(d2,m):"",plan1+". "+plan2+".",note,tz].map(cell).join(","));
+  }
+  if(!out.length){$("exMsg").textContent="Nothing to download yet.";return}
+  const cols=["Date","Day","Doses taken",NAMES.o+" times",NAMES.o+" total",NAMES.s+" time",NAMES.s+" total","Settings that day","Notes","Time zone"];
+  const data="\ufeff"+cols.map(cell).join(",")+"\r\n"+out.join("\r\n");
+  try{await dl.save({filename:"Medication log "+ymd(new Date())+".csv",data});$("exMsg").textContent=""}
+  catch(e){$("exMsg").textContent="The file was not saved. Please try again."}
+};
+
+const CFG="scbt-setup", FIELDS=["n1","gap","perday","pills","n2","pills2"];
+let cfg={};try{cfg=JSON.parse(localStorage.getItem(CFG))||{}}catch(e){}
+if(window.PREVIEW_CFG&&!cfg.n1)cfg=window.PREVIEW_CFG;
+const planOf_=c=>{const g=Number(c.gap),n=Math.round(Number(c.perday));return{gap:g>=0.5&&g<=24?g:4.5,perday:n>=1&&n<=12?n:4,n1:c.n1||"",n2:c.n2||"",pills:c.pills||"",i1:c.i1||"",m1:c.m1||"",i2:c.i2||"",m2:c.m2||"",pills2:c.pills2||"",j1:c.j1||"",k1:c.k1||"",j2:c.j2||"",k2:c.k2||""}};
+function planNow(){return planOf_(cfg)}
+function planOf(key){return (days[key]&&days[key].plan)||planNow()}
+function applyConfig(){
+  NAMES.o=cfg.n1||"Medicine 1";NAMES.s=cfg.n2||"Medicine 2";
+  $("oName").textContent=NAMES.o;$("sName").textContent=NAMES.s;
+  $("oBtn").textContent="I took "+NAMES.o+" now";$("sBtn").textContent="I took "+NAMES.s+" now";
+  const g=Number(cfg.gap), n=Math.round(Number(cfg.perday));
+  GAP=(g>=0.5&&g<=24?g:4.5)*36e5;MAX=n>=1&&n<=12?n:4;
+  $("oSched").textContent=(cfg.pills?cfg.pills+" pills · ":"")+MAX+" a day · "+(GAP/36e5)+" h apart";
+}
+document.querySelectorAll("[data-num]").forEach(i=>i.oninput=()=>{i.value=i.dataset.num==="dec"?i.value.replace(/[^0-9.]/g,"").replace(/(\..*)\./g,"$1"):i.value.replace(/\D/g,"")});
+function openSetup(){for(const f of FIELDS)$("c_"+f).value=cfg[f]||"";$("suMsg").textContent="";$("setup").hidden=false}
+$("setupBtn").onclick=openSetup;
+$("suCancel").onclick=()=>$("setup").hidden=true;
+$("suSave").onclick=()=>{
+  const next={};for(const f of FIELDS)next[f]=$("c_"+f).value.trim();
+  if(!next.n1||!next.n2){$("suMsg").textContent="Enter both medicine names.";return}
+  if(next.gap&&!(Number(next.gap)>=0.5&&Number(next.gap)<=24)){$("suMsg").textContent="Hours between doses: enter a number from 0.5 to 24.";return}
+  if(next.perday&&!(Number.isInteger(Number(next.perday))&&Number(next.perday)>=1&&Number(next.perday)<=12)){$("suMsg").textContent="Doses per day: enter a whole number from 1 to 12.";return}
+  try{if(!Store.mem())localStorage.setItem(CFG,JSON.stringify(next))}catch(e){$("suMsg").textContent="That did not save.";return}
+  cfg=next;applyConfig();$("setup").hidden=true;
+  const tk=ymd(new Date());if(days[tk])Store.doc("days/"+tk).update({plan:planNow(),doses:{}});
+  render();
+};
+
+function bkInfo(){
+  let t=0;try{t=Number(localStorage.getItem("scbt-lastbackup"))||0}catch(e){}
+  const has=Object.keys(days).length>0, b=$("bkNote");
+  if(!has){b.hidden=true;return}
+  const n=t?Math.floor((Date.now()-t)/864e5):-1;
+  b.textContent=n<0?"Last backup: never · tap to save":n===0?"Last backup: today":"Last backup: "+n+(n===1?" day":" days")+" ago · tap to save";
+  b.hidden=false;
+}
+$("remBtn").onclick=()=>{
+  const at=Number($("remBtn").dataset.at);if(!at)return;
+  const z=t=>new Date(t).toISOString().replace(/[-:]/g,"").replace(/\.\d+Z$/,"Z");
+  const title="Dose "+$("remBtn").dataset.n+" of "+$("remBtn").dataset.of+" due "+show(at)+": "+NAMES.o, uid=at+"@ssb-medication-tracker";
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//SCB Tracker//EN","BEGIN:VEVENT","UID:"+uid,"DTSTAMP:"+z(Date.now()),"DTSTART:"+z(at),"DTEND:"+z(at+10*6e4),"SUMMARY:"+title,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+title,"TRIGGER:PT0S","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const a=Object.assign(document.createElement("a"),{href:URL.createObjectURL(new Blob([ics],{type:"text/calendar"})),download:"Next dose "+show(at).replace(/:/g,".")+".ics"});
+  document.body.append(a);a.click();setTimeout(()=>a.remove(),1000);
+};
+$("bkNote").onclick=()=>$("backup").click();
+$("backup").onclick=async()=>{
+  saveNote();await chain;
+  try{await saveFile({filename:"Medication backup "+ymd(new Date())+".json",data:JSON.stringify({...Store.all(),setup:cfg})},"application/json");$("exMsg").textContent="";try{localStorage.setItem("scbt-lastbackup",String(Date.now()))}catch(e){}bkInfo()}
+  catch(e){$("exMsg").textContent="The backup was not saved."}
+};
+$("restoreBtn").onclick=()=>$("restore").click();
+$("restore").onchange=async()=>{
+  const f=$("restore").files[0];$("restore").value="";if(!f)return;
+  try{
+    const next=JSON.parse(await f.text());
+    const saved=next&&next.setup;if(next)delete next.setup;
+    const good=next&&typeof next==="object"&&Object.entries(next).every(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&v&&typeof v.doses==="object");
+    if(!good)throw new Error("not a backup");
+    /* days in the backup are added or replaced; other days are kept */
+    noteDirty=false;Store.replace({...Store.all(),...next});noteKey=null;render();if(saved&&saved.n1){cfg=saved;if(!Store.mem())localStorage.setItem(CFG,JSON.stringify(cfg));applyConfig();render()}$("exMsg").textContent="Backup restored.";
+  }catch(e){$("exMsg").textContent="That file could not be restored."}
+};
+
+applyConfig();
+if(!cfg.n1)openSetup();
+render();
+db=Store;dl={save:saveFile};
+if(!Store.ok()){$("status").textContent="Saved records can't be read. Ask for help before recording anything."}
+else{
+  db.collection("days").onSnapshot(q=>{
+    days={};for(const d of q.docs)days[d.id]=d.data();
+    ready=true;for(const id of["oBtn","sBtn","note","csv"])$(id).disabled=false;
+    render();
+  });
+  $("status").textContent=Store.mem()?"This browser is not keeping records. They will be lost when you close it.":"";
+}
+setInterval(()=>{if(!Object.keys(armed).some(k=>armed[k]))render()},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
+navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
